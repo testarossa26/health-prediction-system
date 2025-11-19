@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Dự đoán Sức khỏe</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .prediction-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .prediction-item {
+            padding: 10px;
+            background-color: #e8f4f8;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .risk-high { color: #e74c3c; font-weight: bold; }
+        .risk-medium { color: #f39c12; font-weight: bold; }
+        .risk-low { color: #27ae60; font-weight: bold; }
+        .risk-very-high { color: #c0392b; font-weight: bold; font-size: 18px; }
+        .risk-very-low { color: #27ae60; font-weight: bold; }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .info-box {
+            background-color: #e8f4f8;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        /* CSS cho phần lời khuyên */
+        .recommendations-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #17a2b8;
+            display: none;
+        }
+
+        .recommendation-category {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .recommendation-category h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 5px;
+        }
+
+        .warning-section {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .warning-section h4 {
+            color: #856404;
+            border-bottom: 2px solid #ffeaa7;
+        }
+
+        .recommendation-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f1f1;
+            line-height: 1.5;
+        }
+
+        .recommendation-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .prediction-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hệ thống Dự đoán Sức khỏe</h1>
+        
+        <div class="info-box">
+            <strong>Thông tin:</strong> Hệ thống sử dụng logic mờ để đánh giá sức khỏe và đưa ra lời khuyên phù hợp.
+        </div>
+        
+        <form id="healthForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nhịp tim (bpm):</label>
+                    <input type="number" name="heart_rate" min="40" max="180" step="1" value="75" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nhịp thở (lần/phút):</label>
+                    <input type="number" name="respiratory_rate" min="8" max="40" step="1" value="16" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Nhiệt độ cơ thể (°C):</label>
+                    <input type="number" name="body_temp" min="35.0" max="41.0" step="0.1" value="36.7" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Độ bão hòa oxy (%):</label>
+                    <input type="number" name="oxygen_sat" min="70" max="100" step="0.1" value="97.5" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Huyết áp tâm thu (mmHg):</label>
+                    <input type="number" name="systolic_bp" min="80" max="200" step="1" value="120" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Huyết áp tâm trương (mmHg):</label>
+                    <input type="number" name="diastolic_bp" min="50" max="120" step="1" value="80" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tuổi:</label>
+                    <input type="number" name="age" min="0" max="100" step="1" value="35" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Giới tính:</label>
+                    <select name="gender" required>
+                        <option value="Male">Nam</option>
+                        <option value="Female">Nữ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Cân nặng (kg):</label>
+                    <input type="number" name="weight" min="30" max="200" step="0.1" value="70" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Chiều cao (m):</label>
+                    <input type="number" name="height" min="1.0" max="2.2" step="0.01" value="1.75" required>
+                </div>
+            </div>
+            
+            <button type="submit">Dự đoán Sức khỏe</button>
+        </form>
+        
+        <div id="result" class="result"></div>
+        
+        <!-- Phần lời khuyên -->
+        <div class="recommendations-section">
+            <h3>💡 Lời Khuyên Sức Khỏe</h3>
+            
+            <div class="recommendation-category">
+                <h4>📋 Khuyến nghị chung</h4>
+                <div id="general-recommendations"></div>
+            </div>
+            
+            <div class="recommendation-category">
+                <h4>🥗 Dinh dưỡng</h4>
+                <div id="nutrition-recommendations"></div>
+            </div>
+            
+            <div class="recommendation-category">
+                <h4>🏃 Vận động</h4>
+                <div id="exercise-recommendations"></div>
+            </div>
+            
+            <div class="recommendation-category">
+                <h4>🌿 Lối sống</h4>
+                <div id="lifestyle-recommendations"></div>
+            </div>
+            
+            <div class="warning-section" id="warning-section">
+                <h4>🚨 Cảnh báo quan trọng</h4>
+                <div id="warning-recommendations"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('healthForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const resultDiv = document.getElementById('result');
+            const recSection = document.querySelector('.recommendations-section');
+            const warningSection = document.getElementById('warning-section');
+            
+            // Hiển thị loading
+            resultDiv.innerHTML = '<div class="loading">Đang phân tích sức khỏe của bạn...</div>';
+            resultDiv.className = 'result';
+            resultDiv.style.display = 'block';
+            
+            // Ẩn phần lời khuyên cũ
+            recSection.style.display = 'none';
+            warningSection.style.display = 'none';
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const riskClass = `risk-${data.risk_category}`;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>Kết quả Dự đoán</h3>
+                            <p><strong>Mức độ rủi ro sức khỏe:</strong> 
+                                <span class="${riskClass}">${data.health_risk} - ${data.risk_level}</span>
+                            </p>
+                            
+                            <h4>Chỉ số sức khỏe:</h4>
+                            <div class="prediction-grid">
+                                <div class="prediction-item">Nhịp tim: ${data.predictions.heart_rate} bpm</div>
+                                <div class="prediction-item">Nhịp thở: ${data.predictions.respiratory_rate} lần/phút</div>
+                                <div class="prediction-item">Nhiệt độ: ${data.predictions.body_temperature} °C</div>
+                                <div class="prediction-item">Oxy: ${data.predictions.oxygen_saturation} %</div>
+                                <div class="prediction-item">HA tâm thu: ${data.predictions.systolic_bp} mmHg</div>
+                                <div class="prediction-item">HA tâm trương: ${data.predictions.diastolic_bp} mmHg</div>
+                            </div>
+                            ${data.model_used ? `<p><small>Phương pháp: ${data.model_used === 'fuzzy_system' ? 'Hệ thống mờ' : 'Đánh giá đơn giản'}</small></p>` : ''}
+                        </div>
+                    `;
+                    resultDiv.className = 'result success';
+                    
+                    // Hiển thị lời khuyên
+                    displayRecommendations(data.recommendations);
+                    
+                } else {
+                    resultDiv.innerHTML = `<div class="error">Lỗi: ${data.error}</div>`;
+                    resultDiv.className = 'result error';
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Lỗi kết nối: ${error.message}</div>`;
+                resultDiv.className = 'result error';
+            }
+        });
+
+        function displayRecommendations(recommendations) {
+            const recSection = document.querySelector('.recommendations-section');
+            const warningSection = document.getElementById('warning-section');
+            
+            recSection.style.display = 'block';
+            
+            // Hiển thị từng loại lời khuyên
+            displayRecommendationList('general-recommendations', recommendations.general);
+            displayRecommendationList('nutrition-recommendations', recommendations.nutrition);
+            displayRecommendationList('exercise-recommendations', recommendations.exercise);
+            displayRecommendationList('lifestyle-recommendations', recommendations.lifestyle);
+            
+            // Hiển thị cảnh báo nếu có
+
+            if (recommendations.warning && recommendations.warning.length > 0) {
+                warningSection.style.display = 'block';
+                displayRecommendationList('warning-recommendations', recommendations.warning);
+            } else {
+                warningSection.style.display = 'none';
+            }
+        }
+
+        function displayRecommendationList(elementId, recommendations) {
+            const element = document.getElementById(elementId);
+            if (recommendations && recommendations.length > 0) {
+                element.innerHTML = recommendations.map(rec => 
+                    `<div class="recommendation-item">• ${rec}</div>`
+                ).join('');
+            } else {
+                element.innerHTML = '<div class="recommendation-item">Không có khuyến nghị đặc biệt</div>';
+            }
+        }
+
+        // Tính BMI tự động khi thay đổi cân nặng hoặc chiều cao
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const weightInput = document.querySelector('input[name="weight"]');
+            const heightInput = document.querySelector('input[name="height"]');
+            
+            function calculateBMI() {
+                const weight = parseFloat(weightInput.value);
+                const height = parseFloat(heightInput.value);
+                
+                if (weight && height && height > 0) {
+                    const bmi = weight / (height * height);
+                    console.log('BMI:', bmi.toFixed(2));
+                }
+            }
+            
+            weightInput.addEventListener('input', calculateBMI);
+            heightInput.addEventListener('input', calculateBMI);
+        });
+    </script>
+</body>
+</html>

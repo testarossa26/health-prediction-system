@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Dự đoán Sức khỏe</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .prediction-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .prediction-item {
+            padding: 10px;
+            background-color: #e8f4f8;
+            border-radius: 5px;
+        }
+        .risk-high { color: #e74c3c; font-weight: bold; }
+        .risk-medium { color: #f39c12; font-weight: bold; }
+        .risk-low { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hệ thống Dự đoán Sức khỏe</h1>
+        
+        <form id="healthForm">
+            <div class="form-group">
+                <label>Nhịp tim (bpm):</label>
+                <input type="number" name="heart_rate" min="60" max="100" step="1" value="75" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Nhịp thở (lần/phút):</label>
+                <input type="number" name="respiratory_rate" min="12" max="20" step="1" value="16" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Nhiệt độ cơ thể (°C):</label>
+                <input type="number" name="body_temp" min="36.0" max="37.5" step="0.1" value="36.7" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Độ bão hòa oxy (%):</label>
+                <input type="number" name="oxygen_sat" min="95" max="100" step="0.1" value="97.5" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Huyết áp tâm thu (mmHg):</label>
+                <input type="number" name="systolic_bp" min="110" max="140" step="1" value="120" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Huyết áp tâm trương (mmHg):</label>
+                <input type="number" name="diastolic_bp" min="70" max="90" step="1" value="80" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Tuổi:</label>
+                <input type="number" name="age" min="18" max="90" step="1" value="35" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Giới tính:</label>
+                <select name="gender" required>
+                    <option value="Male">Nam</option>
+                    <option value="Female">Nữ</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Cân nặng (kg):</label>
+                <input type="number" name="weight" min="40" max="150" step="0.1" value="70" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Chiều cao (m):</label>
+                <input type="number" name="height" min="1.4" max="2.2" step="0.01" value="1.75" required>
+            </div>
+            
+            <button type="submit">Dự đoán Sức khỏe</button>
+        </form>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('healthForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const riskClass = `risk-${data.risk_level.toLowerCase().split(' ')[0]}`;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>Kết quả Dự đoán</h3>
+                            <p><strong>Mức độ rủi ro sức khỏe:</strong> 
+                                <span class="${riskClass}">${data.health_risk} - ${data.risk_level}</span>
+                            </p>
+                            
+                            <h4>Chỉ số sức khỏe dự đoán:</h4>
+                            <div class="prediction-grid">
+                                <div class="prediction-item">Nhịp tim: ${data.predictions.heart_rate} bpm</div>
+                                <div class="prediction-item">Nhịp thở: ${data.predictions.respiratory_rate} lần/phút</div>
+                                <div class="prediction-item">Nhiệt độ: ${data.predictions.body_temperature} °C</div>
+                                <div class="prediction-item">Oxy: ${data.predictions.oxygen_saturation} %</div>
+                                <div class="prediction-item">HA tâm thu: ${data.predictions.systolic_bp} mmHg</div>
+                                <div class="prediction-item">HA tâm trương: ${data.predictions.diastolic_bp} mmHg</div>
+                            </div>
+                        </div>
+                    `;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.innerHTML = `<div class="error">Lỗi: ${data.error}</div>`;
+                    resultDiv.className = 'result error';
+                }
+                
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Lỗi kết nối: ${error.message}</div>`;
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
